@@ -20,6 +20,7 @@
 | survey_id | INTEGER | FK -> surveys.id, NOT NULL | К какому опросу относится |
 | text | TEXT | NOT NULL | Текст вопроса |
 | type | VARCHAR(20) | NOT NULL, CHECK IN ('single','multiple','text') | Тип вопроса |
+| options | JSONB | NULL для text | Варианты ответа для single/multiple (добавлено в Лабе №4) |
 | order_index | INTEGER | NOT NULL | Порядок отображения |
 
 ### 3. responses (ответы)

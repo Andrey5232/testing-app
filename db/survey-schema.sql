@@ -14,6 +14,7 @@ CREATE TABLE questions (
     survey_id INTEGER NOT NULL REFERENCES surveys(id) ON DELETE CASCADE,
     text TEXT NOT NULL,
     type VARCHAR(20) NOT NULL CHECK (type IN ('single', 'multiple', 'text')),
+    options JSONB, -- варианты ответа для single/multiple, NULL для text (добавлено в Лабе №4)
     order_index INTEGER NOT NULL
 );
 

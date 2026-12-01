@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import { listSurveys, getSurvey } from "../survey/SurveyService.js";
 import { getSurveyStats } from "../stats/StatsService.js";
 import { ServiceError } from "../survey/ServiceError.js";
+import { takeSurvey } from "../scenarios/takeSurvey.js";
+import { createSurvey } from "../scenarios/createSurvey.js";
+import { surveyReport } from "../scenarios/surveyReport.js";
 
 const PORT = 3000;
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."); // папка survey-website
@@ -18,11 +21,48 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body, null, 2));
 }
 
+// Читает JSON из тела запроса.
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", (chunk) => (data += chunk));
+    req.on("end", () => {
+      try { resolve(JSON.parse(data || "{}")); }
+      catch { reject(new ServiceError(400, "Тело запроса — не JSON")); }
+    });
+  });
+}
+
+// Кто делает запрос: токен из BaaS и id пользователя.
+// Заголовки: Authorization: Bearer <token>, X-User-Id: <id>
+function who(req) {
+  const h = req.headers["authorization"] || "";
+  return {
+    token: h.startsWith("Bearer ") ? h.slice(7) : null,
+    userId: Number(req.headers["x-user-id"])
+  };
+}
+
 // Маршруты API: [метод, шаблон пути, обработчик]
 const routes = [
+  // Открытые (только данные Survey)
   ["GET", /^\/api\/surveys$/, () => listSurveys()],
   ["GET", /^\/api\/surveys\/(\d+)$/, (m) => getSurvey(Number(m[1]))],
-  ["GET", /^\/api\/surveys\/(\d+)\/stats$/, (m) => getSurveyStats(Number(m[1]))]
+  ["GET", /^\/api\/surveys\/(\d+)\/stats$/, (m) => getSurveyStats(Number(m[1]))],
+  // Сценарии (Survey + BaaS)
+  ["POST", /^\/api\/surveys$/, async (m, req) => {
+    const { token, userId } = who(req);
+    return createSurvey(token, userId, await readJson(req));
+  }],
+  ["POST", /^\/api\/surveys\/(\d+)\/responses$/, async (m, req) => {
+    const { token, userId } = who(req);
+    const body = await readJson(req);
+    return takeSurvey(token, userId, Number(m[1]), body.answers);
+  }],
+  ["GET", /^\/api\/surveys\/(\d+)\/report$/, (m, req) => {
+    const { token, userId } = who(req);
+    return surveyReport(token, userId, Number(m[1]));
+  }]
 ];
 
 // Отдаём файлы только из ui/ и api-client/ (остальные папки — закрыты).

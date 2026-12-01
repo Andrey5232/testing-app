@@ -2,10 +2,49 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Статистика</title>
+  <title>Отчёт — Survey Website</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Статистика опросов</h1>
-  <div id="stats">Загрузка...</div>
+  <main>
+    <h1 id="title">Отчёт по опросу</h1>
+    <div id="report">Загрузка...</div>
+  </main>
+  <script type="module">
+    import { renderHeader, api, param, esc, showError } from "./app.js";
+
+    renderHeader();
+    const id = Number(param("id"));
+    const box = document.getElementById("report");
+
+    function questionHtml(q) {
+      if (q.type === "text") {
+        const items = q.answers.map((a) => `<li>${esc(a)}</li>`).join("") || "<li class='muted'>Ответов нет</li>";
+        return `<div class="card"><h2>${esc(q.text)}</h2><ul>${items}</ul></div>`;
+      }
+      const bars = q.options.map((o) => `
+        <div class="bar"><span>${esc(o.option)}</span>
+          <div class="track"><div class="fill" style="width:${o.percent}%"></div></div>
+          <span>${o.count} (${o.percent}%)</span></div>`).join("");
+      return `<div class="card"><h2>${esc(q.text)}</h2>${bars}</div>`;
+    }
+
+    try {
+      // Сценарий «Отчёт»: статистика из Survey + имена из BaaS
+      const r = await api(`/surveys/${id}/report`);
+      document.getElementById("title").textContent = `Отчёт: ${r.title}`;
+      const people = r.respondents.map((p) => `<li>${esc(p.display_name)} <span class="muted">(user_id ${p.user_id})</span></li>`).join("");
+      box.innerHTML = `
+        <div class="card">
+          <p>Автор опроса: <b>${esc(r.author.display_name)}</b></p>
+          <p>Прошли опрос: <b>${r.respondents_count}</b></p>
+          <ul>${people}</ul>
+          <p class="muted">Ответы и статистика — из БД Survey Website, имена — из BaaS Platform.</p>
+          ${r.baas_available ? "" : '<div class="error">BaaS недоступен — имена не загружены</div>'}
+        </div>` + r.questions.map(questionHtml).join("");
+    } catch (e) {
+      showError(box, e.message);
+    }
+  </script>
 </body>
 </html>

@@ -7,6 +7,18 @@ const crypto = require("node:crypto");
 const PORT = 5000;
 const users = [];      // { id, email, password, created_at }
 const profiles = [];   // { id, display_name, created_at, updated_at }
+
+// Тестовые пользователи (их id 1, 2, 3 уже встречаются в данных опросов).
+// Пароль у всех: secret123
+[
+  ["andrey@example.com", "Андрей Иванов"],
+  ["nikolay@example.com", "Николай Вареников"],
+  ["maria@example.com", "Мария Петрова"]
+].forEach(([email, name], i) => {
+  const now = new Date().toISOString();
+  users.push({ id: i + 1, email, password: "secret123", created_at: now });
+  profiles.push({ id: i + 1, display_name: name, created_at: now, updated_at: now });
+});
 const tokens = new Map(); // token -> user_id
 
 function send(res, status, body) {

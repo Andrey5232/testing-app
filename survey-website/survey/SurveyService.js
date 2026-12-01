@@ -1,19 +1,38 @@
 // Модуль опросов: список опросов, опрос с вопросами, создание опроса.
 import * as repo from "../server/repository.js";
 import { ServiceError } from "./ServiceError.js";
+import { mergeSort, comparators } from "../algorithms/sort.js";
 
 const TYPES = ["single", "multiple", "text"];
 
-// Список опросов (кратко, с количеством вопросов).
-export function listSurveys() {
-  return repo.findAllSurveys().map((s) => ({
+export const SORT_OPTIONS = Object.keys(comparators); // new, old, popular, title
+
+// Сколько человек прошло каждый опрос: один проход по ответам, O(R).
+function countRespondents() {
+  const users = new Map(); // survey_id -> Set(user_id)
+  for (const r of repo.findAllResponses()) {
+    if (!users.has(r.survey_id)) users.set(r.survey_id, new Set());
+    users.get(r.survey_id).add(r.user_id);
+  }
+  return users;
+}
+
+// Список опросов (кратко) с сортировкой.
+// sort: new | old | popular | title  (по умолчанию new)
+export function listSurveys({ sort = "new" } = {}) {
+  if (!comparators[sort]) throw new ServiceError(400, `Неизвестная сортировка «${sort}». Допустимо: ${SORT_OPTIONS.join(", ")}`);
+
+  const respondents = countRespondents();
+  const list = repo.findAllSurveys().map((s) => ({
     id: s.id,
     title: s.title,
     description: s.description,
     created_by: s.created_by,
     created_at: s.created_at,
-    questions_count: repo.findQuestionsBySurvey(s.id).length
+    questions_count: repo.findQuestionsBySurvey(s.id).length,
+    respondents_count: respondents.get(s.id)?.size ?? 0
   }));
+  return mergeSort(list, comparators[sort]);
 }
 
 // Опрос целиком: вопросы в порядке order_index.

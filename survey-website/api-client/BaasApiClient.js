@@ -69,10 +69,16 @@ export function updateProfile(userId, displayName, token = session.token) {
 }
 
 // В браузере сессия хранится в localStorage, чтобы пережить перезагрузку страницы.
+// В Node.js (сервер, демо) localStorage не используем — сессия только в памяти.
+const IN_BROWSER = typeof window !== "undefined";
+
 function saveToBrowser() {
+  if (!IN_BROWSER) return;
   try { localStorage.setItem("baas_session", JSON.stringify(session)); } catch {}
 }
-try {
-  const saved = JSON.parse(localStorage.getItem("baas_session"));
-  if (saved) Object.assign(session, saved);
-} catch {}
+if (IN_BROWSER) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("baas_session"));
+    if (saved) Object.assign(session, saved);
+  } catch {}
+}

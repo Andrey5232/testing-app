@@ -67,7 +67,6 @@ const routes = [
 
 // Отдаём файлы только из ui/ и api-client/ (остальные папки — закрыты).
 function serveStatic(res, pathname) {
-  if (pathname === "/") pathname = "/ui/login.html";
   const file = path.normalize(path.join(ROOT, pathname));
   const allowed = [path.join(ROOT, "ui"), path.join(ROOT, "api-client")];
   if (!allowed.some((dir) => file.startsWith(dir + path.sep)) || !fs.existsSync(file)) {
@@ -81,6 +80,11 @@ http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, `http://localhost:${PORT}`);
   console.log(req.method, pathname);
 
+  // Главная страница -> страница входа
+  if (pathname === "/") {
+    res.writeHead(302, { Location: "/ui/login.html" });
+    return res.end();
+  }
   if (!pathname.startsWith("/api/")) return serveStatic(res, pathname);
 
   for (const [method, pattern, handler] of routes) {

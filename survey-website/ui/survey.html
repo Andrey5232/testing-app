@@ -2,15 +2,65 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Опрос</title>
+  <title>Опрос — Survey Website</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Опрос</h1>
-  <form id="surveyForm">
-    <p>Вопрос 1: Как вам сервис?</p>
-    <label><input type="radio" name="q1" value="1"> Плохо</label>
-    <label><input type="radio" name="q1" value="5"> Отлично</label>
-    <button type="submit">Отправить</button>
-  </form>
+  <main>
+    <h1 id="title">Опрос</h1>
+    <p class="muted" id="description"></p>
+    <form id="surveyForm"></form>
+    <div id="message"></div>
+  </main>
+  <script type="module">
+    import { renderHeader, api, param, esc, showError } from "./app.js";
+
+    renderHeader();
+    const id = Number(param("id"));
+    const form = document.getElementById("surveyForm");
+    const message = document.getElementById("message");
+
+    // Рисуем вопрос в зависимости от типа
+    function questionHtml(q) {
+      const name = `q${q.id}`;
+      let input;
+      if (q.type === "text") {
+        input = `<textarea name="${name}" rows="3" placeholder="Ваш ответ"></textarea>`;
+      } else {
+        const type = q.type === "single" ? "radio" : "checkbox";
+        input = q.options.map((o) =>
+          `<label class="option"><input type="${type}" name="${name}" value="${esc(o)}"> ${esc(o)}</label>`).join("");
+      }
+      const hint = q.type === "multiple" ? ' <span class="muted">(можно несколько)</span>' : "";
+      return `<div class="card"><h2>${q.order_index}. ${esc(q.text)}${hint}</h2>${input}</div>`;
+    }
+
+    try {
+      const survey = await api(`/surveys/${id}`);   // Survey: GET /api/surveys/{id}
+      document.getElementById("title").textContent = survey.title;
+      document.getElementById("description").textContent = survey.description || "";
+      form.innerHTML = survey.questions.map(questionHtml).join("") + `<button type="submit">Отправить ответы</button>`;
+
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const answers = survey.questions.map((q) => ({
+          question_id: q.id,
+          answer: q.type === "multiple" ? data.getAll(`q${q.id}`) : (data.get(`q${q.id}`) || "")
+        }));
+        try {
+          // Сценарий «Прохождение опроса»: сервер проверит пользователя в BaaS и сохранит ответы
+          const result = await api(`/surveys/${id}/responses`, { method: "POST", body: { answers } });
+          form.classList.add("hidden");
+          message.innerHTML = `<div class="success">Спасибо, ${esc(result.respondent)}! Сохранено ответов: ${result.saved_answers}.
+            <a href="stats.html?id=${id}">Посмотреть отчёт</a></div>`;
+        } catch (e) {
+          showError(message, e.message);
+        }
+      };
+    } catch (e) {
+      showError(message, e.message);
+    }
+  </script>
 </body>
 </html>

@@ -2,15 +2,53 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>Вход через BaaS</title>
+  <title>Вход — Survey Website</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Вход</h1>
-  <form id="loginForm">
-    <input type="email" id="email" placeholder="Email" required>
-    <input type="password" id="password" placeholder="Пароль" required>
-    <button type="submit">Войти</button>
-  </form>
-  <script type="module" src="../api-client/BaasApiClient.js"></script>
+  <main>
+    <div class="card">
+      <h1>Вход</h1>
+      <p class="muted">Вход и регистрация выполняются через BaaS Platform.</p>
+      <form id="loginForm">
+        <input type="email" id="email" placeholder="Email" value="andrey@example.com" required>
+        <input type="password" id="password" placeholder="Пароль (минимум 6 символов)" required>
+        <button type="submit">Войти</button>
+        <button type="button" class="secondary" id="registerBtn">Зарегистрироваться</button>
+      </form>
+      <p id="message"></p>
+      <p class="muted">Тестовые пользователи эмулятора: andrey@example.com, nikolay@example.com, maria@example.com — пароль secret123</p>
+    </div>
+  </main>
+  <script type="module">
+    import { login, register } from "../api-client/BaasApiClient.js";
+    import { toUserMessage } from "../api-client/errors.js";
+    import { esc } from "./app.js";
+
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const email = () => document.getElementById("email").value.trim();
+    const password = () => document.getElementById("password").value;
+
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await login(email(), password());     // BaaS: POST /api/auth/login
+        location.href = "surveys.html";
+      } catch (e) {
+        message.innerHTML = `<div class="error">${esc(toUserMessage(e))}</div>`;
+      }
+    };
+
+    document.getElementById("registerBtn").onclick = async () => {
+      if (!form.reportValidity()) return;
+      try {
+        const user = await register(email(), password());  // BaaS: POST /api/auth/register
+        message.innerHTML = `<div class="success">Пользователь создан (id ${user.user_id}). Теперь нажмите «Войти».</div>`;
+      } catch (e) {
+        message.innerHTML = `<div class="error">${esc(toUserMessage(e))}</div>`;
+      }
+    };
+  </script>
 </body>
 </html>

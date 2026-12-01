@@ -8,6 +8,16 @@
 <body>
   <main>
     <h1>Доступные опросы</h1>
+    <div class="toolbar">
+      <label>Сортировка:
+        <select id="sort">
+          <option value="new">Сначала новые</option>
+          <option value="old">Сначала старые</option>
+          <option value="popular">По популярности</option>
+          <option value="title">По алфавиту</option>
+        </select>
+      </label>
+    </div>
     <div id="list">Загрузка...</div>
   </main>
   <script type="module">
@@ -15,20 +25,28 @@
 
     renderHeader();
     const list = document.getElementById("list");
-    try {
-      const surveys = await api("/surveys");   // Survey: GET /api/surveys
-      list.innerHTML = surveys.map((s) => `
-        <div class="card">
-          <h2>${esc(s.title)}</h2>
-          <p class="muted">${esc(s.description || "")} · вопросов: ${s.questions_count}</p>
-          <p class="actions">
-            <a href="survey.html?id=${s.id}">Пройти опрос</a>
-            <a href="stats.html?id=${s.id}">Отчёт</a>
-          </p>
-        </div>`).join("");
-    } catch (e) {
-      showError(list, e.message);
+    const sortSelect = document.getElementById("sort");
+
+    async function load() {
+      try {
+        // Survey: GET /api/surveys?sort=... (сортировка слиянием на сервере)
+        const surveys = await api(`/surveys?sort=${sortSelect.value}`);
+        list.innerHTML = surveys.map((s) => `
+          <div class="card">
+            <h2>${esc(s.title)}</h2>
+            <p class="muted">${esc(s.description || "")} · вопросов: ${s.questions_count} · прошли: ${s.respondents_count} · ${new Date(s.created_at).toLocaleDateString("ru")}</p>
+            <p class="actions">
+              <a href="survey.html?id=${s.id}">Пройти опрос</a>
+              <a href="stats.html?id=${s.id}">Отчёт</a>
+            </p>
+          </div>`).join("") || '<p class="muted">Опросов нет</p>';
+      } catch (e) {
+        showError(list, e.message);
+      }
     }
+
+    sortSelect.onchange = load;
+    load();
   </script>
 </body>
 </html>

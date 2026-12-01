@@ -42,6 +42,10 @@ export function insertQuestion({ survey_id, text, type, options, order_index }) 
 }
 
 // ---------- responses ----------
+export function findAllResponses() {
+  return db.responses;
+}
+
 export function findResponsesBySurvey(surveyId) {
   return db.responses.filter((r) => r.survey_id === surveyId);
 }

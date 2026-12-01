@@ -46,7 +46,7 @@ function who(req) {
 // Маршруты API: [метод, шаблон пути, обработчик]
 const routes = [
   // Открытые (только данные Survey)
-  ["GET", /^\/api\/surveys$/, () => listSurveys()],
+  ["GET", /^\/api\/surveys$/, (m, req, url) => listSurveys({ sort: url.searchParams.get("sort") || "new" })],
   ["GET", /^\/api\/surveys\/(\d+)$/, (m) => getSurvey(Number(m[1]))],
   ["GET", /^\/api\/surveys\/(\d+)\/stats$/, (m) => getSurveyStats(Number(m[1]))],
   // Сценарии (Survey + BaaS)
@@ -77,7 +77,8 @@ function serveStatic(res, pathname) {
 }
 
 http.createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, `http://localhost:${PORT}`);
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  const { pathname } = url;
   console.log(req.method, pathname);
 
   // Главная страница -> страница входа
@@ -91,7 +92,7 @@ http.createServer(async (req, res) => {
     const m = pathname.match(pattern);
     if (m && req.method === method) {
       try {
-        return sendJson(res, 200, await handler(m, req));
+        return sendJson(res, 200, await handler(m, req, url));
       } catch (e) {
         if (e instanceof ServiceError) return sendJson(res, e.status, { error: e.message });
         console.error(e);

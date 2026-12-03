@@ -7,10 +7,16 @@
 </head>
 <body>
   <main>
+    <div class="card hidden" id="recs">
+      <h2>⭐ Рекомендуем пройти</h2>
+      <div id="recsList"></div>
+    </div>
     <h1>Доступные опросы</h1>
     <div class="toolbar">
+      <input type="search" id="q" placeholder="🔍 Поиск опросов..." maxlength="100">
       <label>Сортировка:
         <select id="sort">
+          <option value="relevance" hidden>По релевантности</option>
           <option value="new">Сначала новые</option>
           <option value="old">Сначала старые</option>
           <option value="popular">По популярности</option>
@@ -26,11 +32,15 @@
     renderHeader();
     const list = document.getElementById("list");
     const sortSelect = document.getElementById("sort");
+    const search = document.getElementById("q");
+    const relevanceOption = sortSelect.querySelector('[value="relevance"]');
 
     async function load() {
       try {
-        // Survey: GET /api/surveys?sort=... (сортировка слиянием на сервере)
-        const surveys = await api(`/surveys?sort=${sortSelect.value}`);
+        // Survey: GET /api/surveys?q=...&sort=... (поиск по индексу + сортировка слиянием)
+        const params = new URLSearchParams({ sort: sortSelect.value });
+        if (search.value.trim()) params.set("q", search.value.trim());
+        const surveys = await api(`/surveys?${params}`);
         list.innerHTML = surveys.map((s) => `
           <div class="card">
             <h2>${esc(s.title)}</h2>
@@ -39,14 +49,37 @@
               <a href="survey.html?id=${s.id}">Пройти опрос</a>
               <a href="stats.html?id=${s.id}">Отчёт</a>
             </p>
-          </div>`).join("") || '<p class="muted">Опросов нет</p>';
+          </div>`).join("") || '<p class="muted">Ничего не найдено</p>';
       } catch (e) {
         showError(list, e.message);
       }
     }
 
+    // Поиск запускается через 300 мс после того, как пользователь перестал печатать,
+    // а не на каждую букву — меньше лишних запросов к серверу.
+    let timer;
+    search.oninput = () => {
+      const searching = search.value.trim() !== "";
+      relevanceOption.hidden = !searching;
+      if (searching && sortSelect.value === "new") sortSelect.value = "relevance";
+      if (!searching && sortSelect.value === "relevance") sortSelect.value = "new";
+      clearTimeout(timer);
+      timer = setTimeout(load, 300);
+    };
+
     sortSelect.onchange = load;
     load();
+
+    // Рекомендации: сервер проверит пользователя в BaaS и подберёт опросы по истории прохождений
+    try {
+      const recs = await api("/recommendations");
+      if (recs.length) {
+        document.getElementById("recsList").innerHTML = recs.map((r) => `
+          <p><a href="survey.html?id=${r.id}"><b>${esc(r.title)}</b></a>
+          <span class="muted"> — ${esc(r.reason)}</span></p>`).join("");
+        document.getElementById("recs").classList.remove("hidden");
+      }
+    } catch { /* рекомендации необязательны: при ошибке просто не показываем блок */ }
   </script>
 </body>
 </html>

@@ -3,12 +3,20 @@
 // Данные хранятся в оперативной памяти (эмуляция БД, разрешена методичкой).
 // Чтобы перейти на PostgreSQL, достаточно переписать только этот файл.
 import { seedSurveys, seedQuestions, seedResponses } from "./seed.js";
+import { binarySearch } from "../algorithms/search.js";
 
 const db = {
   surveys: structuredClone(seedSurveys),
   questions: structuredClone(seedQuestions),
   responses: structuredClone(seedResponses)
 };
+
+// Номер версии данных опросов: растёт при каждом изменении.
+// По нему поиск понимает, что индекс устарел и его надо перестроить.
+let surveysVersion = 0;
+export function getSurveysVersion() {
+  return surveysVersion;
+}
 
 // Аналог SERIAL: следующий свободный id в таблице.
 function nextId(table) {
@@ -20,13 +28,17 @@ export function findAllSurveys() {
   return db.surveys;
 }
 
+// id растут по порядку (как SERIAL), значит таблица отсортирована по id
+// и можно искать бинарным поиском за O(log n) вместо перебора O(n).
 export function findSurveyById(id) {
-  return db.surveys.find((s) => s.id === id) || null;
+  const { index } = binarySearch(db.surveys, id, (s) => s.id);
+  return index === -1 ? null : db.surveys[index];
 }
 
 export function insertSurvey({ title, description, created_by }) {
   const row = { id: nextId("surveys"), title, description, created_by, created_at: new Date().toISOString() };
   db.surveys.push(row);
+  surveysVersion++;
   return row;
 }
 
@@ -38,6 +50,7 @@ export function findQuestionsBySurvey(surveyId) {
 export function insertQuestion({ survey_id, text, type, options, order_index }) {
   const row = { id: nextId("questions"), survey_id, text, type, options, order_index };
   db.questions.push(row);
+  surveysVersion++;
   return row;
 }
 

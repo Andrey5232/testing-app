@@ -81,26 +81,40 @@ export function getSurvey(id) {
   return { ...survey, questions };
 }
 
+// Ограничения на входные данные (защита от мусора и перегрузки).
+export const LIMITS = { title: 200, description: 1000, questions: 50, text: 500, options: 20, option: 200 };
+
 // Создание опроса. createdBy — user_id автора из BaaS.
-export function createSurvey({ title, description, questions }, createdBy) {
-  if (!title || !String(title).trim()) throw new ServiceError(400, "Не указано название опроса");
-  if (String(title).length > 200) throw new ServiceError(400, "Название длиннее 200 символов");
+export function createSurvey({ title, description, questions } = {}, createdBy) {
+  if (typeof title !== "string" || !title.trim()) throw new ServiceError(400, "Не указано название опроса");
+  if (title.length > LIMITS.title) throw new ServiceError(400, `Название длиннее ${LIMITS.title} символов`);
+  if (description != null && (typeof description !== "string" || description.length > LIMITS.description))
+    throw new ServiceError(400, `Описание должно быть строкой не длиннее ${LIMITS.description} символов`);
   if (!Array.isArray(questions) || questions.length === 0) throw new ServiceError(400, "В опросе нет вопросов");
+  if (questions.length > LIMITS.questions) throw new ServiceError(400, `Слишком много вопросов (максимум ${LIMITS.questions})`);
 
   questions.forEach((q, i) => {
-    if (!q.text) throw new ServiceError(400, `Вопрос ${i + 1}: нет текста`);
-    if (!TYPES.includes(q.type)) throw new ServiceError(400, `Вопрос ${i + 1}: тип должен быть single, multiple или text`);
-    if (q.type !== "text" && (!Array.isArray(q.options) || q.options.length < 2))
-      throw new ServiceError(400, `Вопрос ${i + 1}: нужно минимум 2 варианта ответа`);
+    const n = i + 1;
+    if (!q || typeof q.text !== "string" || !q.text.trim()) throw new ServiceError(400, `Вопрос ${n}: нет текста`);
+    if (q.text.length > LIMITS.text) throw new ServiceError(400, `Вопрос ${n}: текст длиннее ${LIMITS.text} символов`);
+    if (!TYPES.includes(q.type)) throw new ServiceError(400, `Вопрос ${n}: тип должен быть single, multiple или text`);
+    if (q.type !== "text") {
+      if (!Array.isArray(q.options) || q.options.length < 2) throw new ServiceError(400, `Вопрос ${n}: нужно минимум 2 варианта ответа`);
+      if (q.options.length > LIMITS.options) throw new ServiceError(400, `Вопрос ${n}: слишком много вариантов (максимум ${LIMITS.options})`);
+      if (!q.options.every((o) => typeof o === "string" && o.trim() && o.length <= LIMITS.option))
+        throw new ServiceError(400, `Вопрос ${n}: варианты должны быть непустыми строками до ${LIMITS.option} символов`);
+      if (new Set(q.options.map((o) => o.trim())).size !== q.options.length)
+        throw new ServiceError(400, `Вопрос ${n}: варианты ответа повторяются`);
+    }
   });
 
   const survey = repo.insertSurvey({ title: String(title).trim(), description: description || null, created_by: createdBy });
   questions.forEach((q, i) =>
     repo.insertQuestion({
       survey_id: survey.id,
-      text: q.text,
+      text: q.text.trim(),
       type: q.type,
-      options: q.type === "text" ? null : q.options,
+      options: q.type === "text" ? null : q.options.map((o) => o.trim()),
       order_index: i + 1
     })
   );

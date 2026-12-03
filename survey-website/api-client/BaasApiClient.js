@@ -58,6 +58,11 @@ export async function login(email, password) {
   return data;
 }
 
+// GET /api/auth/me -> { user_id }  (кому принадлежит токен; добавлено в Лабе №5)
+export function getMe(token = session.token) {
+  return request("GET", "/auth/me", null, token);
+}
+
 // GET /api/profile/{id} -> { id, display_name, created_at }
 export function getProfile(userId, token = session.token) {
   return request("GET", `/profile/${userId}`, null, token);

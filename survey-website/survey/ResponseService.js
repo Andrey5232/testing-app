@@ -17,7 +17,7 @@ export function submitResponses(surveyId, userId, answers) {
   // Сначала проверяем ВСЕ ответы, и только потом сохраняем —
   // чтобы при ошибке в БД не осталась половина ответов.
   const rows = survey.questions.map((q) => {
-    const a = answers.find((x) => x.question_id === q.id);
+    const a = answers.find((x) => x && x.question_id === q.id);
     if (!a || a.answer === undefined || a.answer === "" || (Array.isArray(a.answer) && a.answer.length === 0))
       throw new ServiceError(400, `Нет ответа на вопрос «${q.text}»`);
 

@@ -1,8 +1,8 @@
 // Эмулятор BaaS Platform по контракту docs/data-contracts.md.
 // Нужен, пока настоящий BaaS (ASP.NET Core, Николай) не готов.
 // Запуск: node server.js  ->  http://localhost:5000
-const http = require("node:http");
-const crypto = require("node:crypto");
+import http from "node:http";
+import crypto from "node:crypto";
 
 const PORT = 5000;
 const users = [];      // { id, email, password, created_at }
@@ -76,6 +76,13 @@ http.createServer(async (req, res) => {
     const token = "mock." + crypto.randomUUID();
     tokens.set(token, user.id);
     return send(res, 200, { access_token: token, expires_in: 3600, user_id: user.id });
+  }
+
+  // GET /api/auth/me  (добавлено в Лабе №5: кому принадлежит токен)
+  if (req.method === "GET" && url.pathname === "/api/auth/me") {
+    const id = authUserId(req);
+    if (!id) return send(res, 401, { error: "Нет или невалидный токен" });
+    return send(res, 200, { user_id: id });
   }
 
   // GET / PUT /api/profile/{id}

@@ -39,6 +39,8 @@
 | [`survey/`](survey-website/survey) | Опросы и ответы |
 | [`stats/`](survey-website/stats) | Статистика |
 | [`scenarios/`](survey-website/scenarios) | Сценарии объединения данных Survey + BaaS |
+| [`algorithms/`](survey-website/algorithms) | Сортировка слиянием, бинарный и полнотекстовый поиск, подбор рекомендаций (Лаба №5) |
+| [`tests/`](survey-website/tests) | Автотесты, нагрузочная и security-проверки (Лаба №5) |
 | [`ui/`](survey-website/ui) | Страницы сайта |
 
 ## Запуск Survey Website
@@ -61,3 +63,14 @@
 
 - `main` — стабильная версия.
 - `feature/*` — отдельная ветка на каждый модуль; слияние в `main` через `--no-ff`.
+
+## Проверки (Лаба №5)
+
+```
+node --test survey-website/tests/unit.test.js     # автотесты крайних случаев
+node survey-website/tests/perf-test.js            # 10 000 опросов, 50 000 ответов
+node survey-website/tests/security-check.js       # нужны запущенные mock-baas и server
+```
+
+Результаты анализа устойчивости: [docs/analysis.md](docs/analysis.md).
+Изменение контракта BaaS (`GET /api/auth/me`): [docs/contract-changes.md](docs/contract-changes.md).

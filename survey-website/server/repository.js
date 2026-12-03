@@ -11,6 +11,17 @@ const db = {
   responses: structuredClone(seedResponses)
 };
 
+// Индексы «опрос -> его вопросы / ответы» (как INDEX по survey_id в настоящей БД).
+// Без них каждый поиск вопросов опроса перебирал ВСЮ таблицу: O(S·Q) на список опросов.
+const questionsBySurvey = new Map();
+const responsesBySurvey = new Map();
+function addTo(map, key, row) {
+  if (!map.has(key)) map.set(key, []);
+  map.get(key).push(row);
+}
+db.questions.forEach((q) => addTo(questionsBySurvey, q.survey_id, q));
+db.responses.forEach((r) => addTo(responsesBySurvey, r.survey_id, r));
+
 // Номер версии данных опросов: растёт при каждом изменении.
 // По нему поиск понимает, что индекс устарел и его надо перестроить.
 let surveysVersion = 0;
@@ -18,10 +29,13 @@ export function getSurveysVersion() {
   return surveysVersion;
 }
 
-// Аналог SERIAL: следующий свободный id в таблице.
-function nextId(table) {
-  return db[table].reduce((max, row) => Math.max(max, row.id), 0) + 1;
-}
+// Аналог SERIAL: последний выданный id в каждой таблице (раньше — перебор всей таблицы).
+const lastId = {
+  surveys: Math.max(0, ...db.surveys.map((r) => r.id)),
+  questions: Math.max(0, ...db.questions.map((r) => r.id)),
+  responses: Math.max(0, ...db.responses.map((r) => r.id))
+};
+const nextId = (table) => ++lastId[table];
 
 // ---------- surveys ----------
 export function findAllSurveys() {
@@ -44,12 +58,13 @@ export function insertSurvey({ title, description, created_by }) {
 
 // ---------- questions ----------
 export function findQuestionsBySurvey(surveyId) {
-  return db.questions.filter((q) => q.survey_id === surveyId);
+  return (questionsBySurvey.get(surveyId) ?? []).slice(); // копия: вызывающий может сортировать
 }
 
 export function insertQuestion({ survey_id, text, type, options, order_index }) {
   const row = { id: nextId("questions"), survey_id, text, type, options, order_index };
   db.questions.push(row);
+  addTo(questionsBySurvey, survey_id, row);
   surveysVersion++;
   return row;
 }
@@ -60,11 +75,12 @@ export function findAllResponses() {
 }
 
 export function findResponsesBySurvey(surveyId) {
-  return db.responses.filter((r) => r.survey_id === surveyId);
+  return (responsesBySurvey.get(surveyId) ?? []).slice();
 }
 
 export function insertResponse({ survey_id, question_id, user_id, answer }) {
   const row = { id: nextId("responses"), survey_id, question_id, user_id, answer, created_at: new Date().toISOString() };
   db.responses.push(row);
+  addTo(responsesBySurvey, survey_id, row);
   return row;
 }

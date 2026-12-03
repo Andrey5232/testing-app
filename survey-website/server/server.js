@@ -18,18 +18,30 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."); // �
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 
 function sendJson(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" });
   res.end(JSON.stringify(body, null, 2));
 }
 
-// Читает JSON из тела запроса.
+// Читает JSON из тела запроса. Тело не больше 1 МБ, и это должен быть JSON-объект.
+const MAX_BODY = 1024 * 1024;
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let data = "";
-    req.on("data", (chunk) => (data += chunk));
+    let tooBig = false;
+    req.on("data", (chunk) => {
+      if (tooBig) return;                       // лишнее просто выбрасываем
+      data += chunk;
+      if (data.length > MAX_BODY) { tooBig = true; data = ""; }
+    });
     req.on("end", () => {
-      try { resolve(JSON.parse(data || "{}")); }
-      catch { reject(new ServiceError(400, "Тело запроса — не JSON")); }
+      if (tooBig) return reject(new ServiceError(413, "Тело запроса больше 1 МБ"));
+      try {
+        const body = JSON.parse(data || "{}");
+        if (body === null || typeof body !== "object" || Array.isArray(body)) throw new Error();
+        resolve(body);
+      } catch {
+        reject(new ServiceError(400, "Тело запроса должно быть JSON-объектом"));
+      }
     });
   });
 }
@@ -80,7 +92,7 @@ function serveStatic(res, pathname) {
   if (!allowed.some((dir) => file.startsWith(dir + path.sep)) || !fs.existsSync(file)) {
     return sendJson(res, 404, { error: "Страница не найдена" });
   }
-  res.writeHead(200, { "Content-Type": (MIME[path.extname(file)] || "text/plain") + "; charset=utf-8" });
+  res.writeHead(200, { "Content-Type": (MIME[path.extname(file)] || "text/plain") + "; charset=utf-8", "X-Content-Type-Options": "nosniff" });
   fs.createReadStream(file).pipe(res);
 }
 

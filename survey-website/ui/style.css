@@ -21,3 +21,4 @@ label.option { display: block; padding: 4px 0; }
 .hidden { display: none; }
 .toolbar { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 select, input[type=search] { padding: 8px; border: 1px solid #c9d1dc; border-radius: 6px; font: inherit; background: #fff; }
+.toolbar input[type=search] { flex: 1; min-width: 200px; }

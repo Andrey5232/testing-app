@@ -11,6 +11,7 @@ import { ServiceError } from "../survey/ServiceError.js";
 import { takeSurvey } from "../scenarios/takeSurvey.js";
 import { createSurvey } from "../scenarios/createSurvey.js";
 import { surveyReport } from "../scenarios/surveyReport.js";
+import { recommendSurveys } from "../scenarios/recommend.js";
 
 const PORT = 3000;
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."); // папка survey-website
@@ -46,7 +47,10 @@ function who(req) {
 // Маршруты API: [метод, шаблон пути, обработчик]
 const routes = [
   // Открытые (только данные Survey)
-  ["GET", /^\/api\/surveys$/, (m, req, url) => listSurveys({ sort: url.searchParams.get("sort") || "new" })],
+  ["GET", /^\/api\/surveys$/, (m, req, url) => listSurveys({
+    sort: url.searchParams.get("sort") || undefined,
+    q: url.searchParams.get("q") || ""
+  })],
   ["GET", /^\/api\/surveys\/(\d+)$/, (m) => getSurvey(Number(m[1]))],
   ["GET", /^\/api\/surveys\/(\d+)\/stats$/, (m) => getSurveyStats(Number(m[1]))],
   // Сценарии (Survey + BaaS)
@@ -58,6 +62,10 @@ const routes = [
     const { token, userId } = who(req);
     const body = await readJson(req);
     return takeSurvey(token, userId, Number(m[1]), body.answers);
+  }],
+  ["GET", /^\/api\/recommendations$/, (m, req) => {
+    const { token, userId } = who(req);
+    return recommendSurveys(token, userId);
   }],
   ["GET", /^\/api\/surveys\/(\d+)\/report$/, (m, req) => {
     const { token, userId } = who(req);

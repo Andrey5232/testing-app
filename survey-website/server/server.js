@@ -96,10 +96,10 @@ function serveStatic(res, pathname) {
   fs.createReadStream(file).pipe(res);
 }
 
-http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const { pathname } = url;
-  console.log(req.method, pathname);
+  if (!process.env.QUIET) console.log(req.method, pathname);
 
   // Главная страница -> страница входа
   if (pathname === "/") {
@@ -121,4 +121,4 @@ http.createServer(async (req, res) => {
     }
   }
   sendJson(res, 404, { error: "Нет такого endpoint" });
-}).listen(PORT, () => console.log(`Survey Website запущен: http://localhost:${PORT}`));
+}).listen(PORT, () => { if (!process.env.QUIET) console.log(`Survey Website запущен: http://localhost:${PORT}`); });

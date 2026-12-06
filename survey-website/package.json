@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "start": "node server/server.js",
-    "test": "node --test tests/unit.test.js",
+    "test": "node --test --experimental-test-coverage \"tests/*.test.js\"",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:integration": "node --test tests/integration.test.js",
+    "security": "node tests/security-check.js",
     "perf": "node tests/perf-test.js"
   }
 }

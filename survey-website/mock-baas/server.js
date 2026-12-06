@@ -49,9 +49,9 @@ function authUserId(req) {
   return tokens.get(token);
 }
 
-http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
-  console.log(req.method, url.pathname);
+  if (!process.env.QUIET) console.log(req.method, url.pathname);
   if (req.method === "OPTIONS") return send(res, 204);
 
   // POST /api/auth/register
@@ -103,4 +103,4 @@ http.createServer(async (req, res) => {
   }
 
   send(res, 404, { error: "Нет такого endpoint" });
-}).listen(PORT, () => console.log(`Mock BaaS запущен: http://localhost:${PORT}`));
+}).listen(PORT, () => { if (!process.env.QUIET) console.log(`Mock BaaS запущен: http://localhost:${PORT}`); });

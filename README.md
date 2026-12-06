@@ -74,3 +74,23 @@ node survey-website/tests/security-check.js       # нужны запущенн�
 
 Результаты анализа устойчивости: [docs/analysis.md](docs/analysis.md).
 Изменение контракта BaaS (`GET /api/auth/me`): [docs/contract-changes.md](docs/contract-changes.md).
+
+## Тестирование экосистемы (Лаба №6)
+
+```
+cd survey-website
+npm test                  # 36 автотестов + покрытие кода (серверы закрыть, тесты запускают их сами)
+npm run security          # проверка безопасности (нужны запущенные mock-baas и server)
+npm run perf              # нагрузочный тест
+```
+
+Запуск демонстрации одной командой: `start-demo.cmd`.
+
+| Документ | Содержание |
+|----------|------------|
+| [docs/test-plan.md](docs/test-plan.md) | План тестирования и 24 интеграционных тест-кейса |
+| [docs/test-report.md](docs/test-report.md) | Результаты, покрытие, выводы |
+| [docs/ui-test-protocol.md](docs/ui-test-protocol.md) | Ручное тестирование интерфейса |
+| [docs/defects.md](docs/defects.md) | Журнал дефектов |
+| [docs/reusable-components.md](docs/reusable-components.md) | Компоненты для будущей ВКР |
+| [docs/demo-scenario.md](docs/demo-scenario.md) | Сценарий демонстрации |
